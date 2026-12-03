@@ -7903,7 +7903,7 @@ ggsave(
 # 1. Define mzML files + labels + starting scans
 #---------------------------------------------
 # resolution_folder (the folder with the 240925 files) is set in the chunk
-# "Filepaths and outputs".
+# "Find and check the mzML files" (chunk-mzml-data-folder).
 
 
 file_info <- data.frame(
