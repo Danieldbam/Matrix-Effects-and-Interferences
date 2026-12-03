@@ -18,7 +18,23 @@ Each figure follows the same workflow: **extract the data -\> make the plot(s) -
 
 -   R version 4.3.3, with package versions pinned via `renv` (see `renv.lock`).
 -   Paths are resolved with `here()`, which anchors to the project root through `Matrix-Effects-and-Interferences.Rproj` - open that first, no `setwd()` needed.
--   Raw mzML files are downloaded from MetaboLights study **MTBLS13682**.
+-   Raw mzML files are downloaded from MetaboLights study **MTBLS13682**; set their folder in *Before you start* below.
+
+# Before you start: set the mzML folder
+
+Before running this document:
+
+1.  Download MetaboLights study **MTBLS13682** to your computer (the whole study is fine; the mzML files are in `FILES/DERIVED_FILES`).
+2.  Paste the path of the downloaded study folder in the chunk below. Sub-folders are searched, and only the mzML files are used.
+
+```{r chunk-user-settings}
+# Paste the path of the downloaded MTBLS13682 folder between the quotes.
+# Use forward slashes (/), for example:
+#   mzml_data_dir <- "C:/Users/yourname/Downloads/MTBLS13682"
+mzml_data_dir <- ""
+```
+
+------------------------------------------------------------------------
 
 ## Contents
 
@@ -116,143 +132,64 @@ library(tinytex)
 ```{r chunk-filepaths-and-outputs}
 # Open the project .Rproj before running this document. here() then resolves
 # project-relative paths without requiring setwd().
-#
-# Path priority:
-#   1. An explicit environment variable.
-#   2. A downloaded MetaboLights study directory.
-#   3. The documented project-relative directory.
-#   4. Daniel's temporary local directory (remove after publication testing).
 
-# -------------------------------------------------------------------------
-# Configurable output directory
-# -------------------------------------------------------------------------
-# Set PCI_OUTPUT_DIR to write figures elsewhere. By default, all generated
-# figures are written to <project>/Figures.
-output_dir <- Sys.getenv("PCI_OUTPUT_DIR", unset = here("Figures"))
-results_dir <- Sys.getenv("PCI_RESULTS_DIR", unset = here("Results"))
+# Figures are saved in <project>/Figures and results in <project>/Results.
+output_dir  <- here("Figures")
+results_dir <- here("Results")
 
 dir.create(output_dir, recursive = TRUE, showWarnings = FALSE)
 dir.create(results_dir, recursive = TRUE, showWarnings = FALSE)
 
-# -------------------------------------------------------------------------
-# Flexible mzML-directory discovery
-# -------------------------------------------------------------------------
-# After publication, download and extract the complete MetaboLights study,
-# then set METABOLIGHTS_STUDY_DIR to its top-level directory. The study
-# accession and extraction-directory name are deliberately not hard-coded.
-metabolights_study_dir <- Sys.getenv("METABOLIGHTS_STUDY_DIR", unset = "")
-
-has_mzml_files <- function(path) {
-  dir.exists(path) && length(list.files(
-    path,
-    pattern = "\\.mzML$",
-    ignore.case = TRUE,
-    full.names = TRUE
-  )) > 0L
-}
-
-find_mzml_directory <- function(root, include_pattern = NULL,
-                                exclude_pattern = NULL) {
-  if (!nzchar(root) || !dir.exists(root)) {
-    return(NA_character_)
-  }
-
-  candidate_dirs <- unique(c(
-    root,
-    list.dirs(root, recursive = TRUE, full.names = TRUE)
-  ))
-  candidate_dirs <- candidate_dirs[vapply(
-    candidate_dirs,
-    has_mzml_files,
-    logical(1)
-  )]
-
-  if (!is.null(include_pattern)) {
-    candidate_dirs <- candidate_dirs[grepl(
-      include_pattern,
-      candidate_dirs,
-      ignore.case = TRUE
-    )]
-  }
-
-  if (!is.null(exclude_pattern)) {
-    candidate_dirs <- candidate_dirs[!grepl(
-      exclude_pattern,
-      candidate_dirs,
-      ignore.case = TRUE
-    )]
-  }
-
-  if (length(candidate_dirs) == 0L) {
-    return(NA_character_)
-  }
-
-  # Prefer the shallowest matching folder for predictable selection.
-  candidate_dirs[order(nchar(candidate_dirs))][1]
-}
-
-first_existing_directory <- function(paths) {
-  paths <- unique(paths[!is.na(paths) & nzchar(paths)])
-  match <- paths[dir.exists(paths)]
-  if (length(match) == 0L) NA_character_ else match[1]
-}
-
-# Main PCI mzML dataset. PCI_MZML_DIR always has highest priority.
-main_metabolights_mzml <- find_mzml_directory(
-  metabolights_study_dir,
-  exclude_pattern = "gradient|dilution"
-)
-
-mzml_folder <- first_existing_directory(c(
-  Sys.getenv("PCI_MZML_DIR", unset = ""),
-  main_metabolights_mzml,
-  here("Data", "mzML-PAN"),
-  "C:/Users/DanielMalheiro/Downloads/Exp7-241008/mzML-PAN"
-))
-
-# Gradient/dilution mzML dataset. PCI_DILUTION_MZML_DIR has highest priority.
-dilution_metabolights_mzml <- find_mzml_directory(
-  metabolights_study_dir,
-  include_pattern = "gradient|dilution"
-)
-
-dilution_mzml_folder <- first_existing_directory(c(
-  Sys.getenv("PCI_DILUTION_MZML_DIR", unset = ""),
-  dilution_metabolights_mzml,
-  here("Data", "Gradient-and-Dilution", "mzML-PAN"),
-  "C:/Users/DanielMalheiro/Downloads/Exp7-Gradient and Dilution/mzML-PAN"
-))
-
-# Print the resolved locations so the analysis log records exactly which
-# inputs and output directory were used.
 message("Figure output directory: ", normalizePath(output_dir, mustWork = FALSE))
 message("Results output directory: ", normalizePath(results_dir, mustWork = FALSE))
-message("Main mzML directory: ", ifelse(is.na(mzml_folder), "NOT FOUND", mzml_folder))
-message(
-  "Dilution mzML directory: ",
-  ifelse(is.na(dilution_mzml_folder), "NOT FOUND", dilution_mzml_folder)
-)
+```
 
-# Reusable checks provide an informative error at the point a required input
-# is used, rather than failing later with a cryptic file-not-found message.
-require_file <- function(path, description = "Required input file") {
-  if (!file.exists(path)) {
-    stop(description, " was not found: ", normalizePath(path, mustWork = FALSE), call. = FALSE)
-  }
-  path
+### Find and check the mzML files
+
+This chunk finds the mzML files in the folder set in \*Before you start\* and checks that all files listed in \`Data/MTBLS13682_mzML_files.txt\` are there.
+
+```{r chunk-mzml-data-folder}
+# Stop with a clear message if the folder has not been set or does not exist.
+if (!nzchar(mzml_data_dir)) {
+  stop("Please set mzml_data_dir in the chunk 'Before you start' to the folder ",
+       "with the MTBLS13682 mzML files.", call. = FALSE)
+}
+if (!dir.exists(mzml_data_dir)) {
+  stop("The folder in mzml_data_dir does not exist: ", mzml_data_dir,
+       "\nCheck the path in the chunk 'Before you start' (use / not \\).",
+       call. = FALSE)
 }
 
-require_dir <- function(path, description = "Required input directory") {
-  if (!dir.exists(path)) {
-    stop(
-      description, " was not found: ", normalizePath(path, mustWork = FALSE),
-      "\nSet the corresponding environment variable or create the documented project folder.",
-      call. = FALSE
-    )
-  }
-  path
+# All mzML files in the folder (sub-folders included).
+mzml_index <- list.files(mzml_data_dir, pattern = "\\.mzML$", recursive = TRUE,
+                         full.names = TRUE, ignore.case = TRUE)
+
+# Folder holding the files of one run, identified by its date prefix.
+run_folder <- function(run) {
+  hits <- mzml_index[startsWith(basename(mzml_index), paste0(run, "-"))]
+  if (length(hits) == 0L) return(NA_character_)
+  names(which.max(table(dirname(hits))))
 }
 
+mzml_folder          <- run_folder("241008")  # main experiment
+dilution_mzml_folder <- run_folder("241009")  # gradient and dilution experiment
+resolution_folder    <- run_folder("240925")  # resolution test (Figure SI-14)
+
+# Check the files against the list of expected file names (one per line).
+expected_mzml <- readLines(here("Data", "MTBLS13682_mzML_files.txt"), warn = FALSE)
+expected_mzml <- trimws(expected_mzml[nzchar(trimws(expected_mzml))])
+missing_mzml  <- setdiff(expected_mzml, basename(mzml_index))
+
+message("mzML folder: ", mzml_data_dir)
+message("mzML files found: ", length(expected_mzml) - length(missing_mzml),
+        " of ", length(expected_mzml))
+
+if (length(missing_mzml) > 0L) {
+  warning(length(missing_mzml), " mzML file(s) are missing from ", mzml_data_dir,
+          ". Figures that use them will fail:\n  ",
+          paste(missing_mzml, collapse = "\n  "),
+          call. = FALSE, immediate. = TRUE)
+}
 ```
 
 ## Figure 1. ME PPT vs PLR unwashed
@@ -6379,8 +6316,8 @@ ggsave(
 ```{r figure-si-2-data}
 # Set working directory
 
-# List all mzML files in the folder
-mzml_files <- list.files(path = mzml_folder, pattern = "*.mzML", full.names = TRUE)
+# Only the main-experiment run (241008); other runs may share the folder.
+mzml_files <- list.files(path = mzml_folder, pattern = "^241008-.*\\.mzML$", full.names = TRUE)
 
 extract_tic <- function(file_path) {
   # Open mzML file
@@ -7965,9 +7902,9 @@ ggsave(
 #---------------------------------------------
 # 1. Define mzML files + labels + starting scans
 #---------------------------------------------
-# Resolution mzML files live in a subfolder. Use a dedicated path variable so
-# the global mzml_folder (used by every other figure) is NOT overwritten.
-resolution_folder <- file.path(mzml_folder, "Resolution")
+# resolution_folder (the folder with the 240925 files) is set in the chunk
+# "Filepaths and outputs".
+
 
 file_info <- data.frame(
   file = c(
