@@ -31,7 +31,7 @@ Before running this document:
 # Paste the path of the downloaded MTBLS13682 folder between the quotes.
 # Use forward slashes (/), for example:
 #   mzml_data_dir <- "C:/Users/yourname/Downloads/MTBLS13682"
-mzml_data_dir <- ""
+mzml_data_dir <- "C:/Users/DanielMalheiro/Downloads/Data-MTBLS13682"
 ```
 
 ------------------------------------------------------------------------
