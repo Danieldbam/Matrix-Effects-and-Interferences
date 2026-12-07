@@ -31,7 +31,7 @@ Before running this document:
 # Paste the path of the downloaded MTBLS13682 folder between the quotes.
 # Use forward slashes (/), for example:
 #   mzml_data_dir <- "C:/Users/yourname/Downloads/MTBLS13682"
-mzml_data_dir <- ""
+mzml_data_dir <- "C:/Users/DanielMalheiro/Downloads/Data-MTBLS13682"
 ```
 
 ------------------------------------------------------------------------
@@ -39,19 +39,19 @@ mzml_data_dir <- ""
 ## Contents
 
 -   **Load libraries**
-    -   Figure 1. ME PPT vs PLR unwashed
-    -   Figure 2. ME and Blanks
-    -   Figure 3.
-    -   Figure 4
+    -   Figure 1. Matrix effects on carnitine-d9 and leucine-d10, PPT vs unwashed PLR filter
+    -   Figure 2. Matrix effects on leucine-d10 and solvent blanks
+    -   Figure 3. Heatmap of homologous series
+    -   Figure 4. Glucose-13C6 matrix effects with an unwashed PLR filter
     -   Figure 5. Dilution series
-    -   Figure 6:
-    -   Figure 7. Histogram of RSD uncorrected and correct
-    -   Negative mode
-    -   Extracting negative-mode data from Compound Discoverer
-    -   Validation in NEG
-    -   Plotting negative-mode summary
-    -   Plotting negative-mode histogram
-    -   Combine and export (negative mode)
+    -   Figure 6. Tryptophan EICs, uncorrected and MF-corrected
+    -   Figure 7. RSD histograms, uncorrected vs MF-corrected
+        -   Negative mode
+        -   Extracting negative-mode data from Compound Discoverer
+        -   Validation in NEG
+        -   Plotting negative-mode summary
+        -   Plotting negative-mode histogram
+        -   Combine and export (negative mode)
 -   **Supplementary Figures**
     -   Figure SI-1. Flowrate
     -   Figure SI-2. Effect of PLR
